@@ -26,7 +26,7 @@ test('Cambiar de Pendiente a En proceso y de En proceso a Finalizada', async () 
     const tarea = { id_tarea: 25, estado: 'pendiente', titulo: 'Entregar proyecto', descripcion: 'Conservar' };
     pool.execute.mockImplementation(async (sql, parametros) => {
         if (sql.includes('UPDATE tareas')) {
-            expect(parametros.slice(1)).toEqual([25, 7]);
+            expect(parametros).toEqual([estado, 25, 7]);
             tarea.estado = parametros[0];
             return [{ affectedRows: 1 }];
         }
@@ -67,10 +67,10 @@ test.each(['0', '-1', 'abc', '1.5'])('Rechazar ID inválido: %s', async id => {
 
 test('No modificar tareas inexistentes o de otro propietario', async () => {
     const agent = await iniciarSesion();
-    pool.execute.mockResolvedValueOnce([{ affectedRows: 0 }]);
+    pool.execute.mockResolvedValueOnce([[]]);
     await agent.patch('/api/tareas/99/estado').send({ estado: 'completada' }).expect(404);
     expect(pool.execute).toHaveBeenCalledWith(
-        expect.stringMatching(/WHERE t.id_tarea = \? AND p.id_usuario = \?/), ['completada', 99, 7]
+        expect.stringMatching(/WHERE t\.id_tarea = \? AND p\.id_usuario = \?/), [99, 7]
     );
 });
 

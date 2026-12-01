@@ -66,7 +66,7 @@ describe('CRUD de proyectos', () => {
             .expect(201);
 
         expect(respuesta.body.id_proyecto).toBe(15);
-        expect(pool.execute).toHaveBeenLastCalledWith(
+        expect(pool.execute).toHaveBeenCalledWith(
             expect.stringContaining('INSERT INTO proyectos'),
             [
                 'Proyecto DevOps',
@@ -76,6 +76,10 @@ describe('CRUD de proyectos', () => {
                 '2026-12-26',
                 7
             ]
+        );
+        expect(pool.execute).toHaveBeenCalledWith(
+            expect.stringContaining('INSERT INTO registros_actividad'),
+            expect.arrayContaining([7, 'CREAR_PROYECTO', 'proyecto', 15])
         );
     });
 
