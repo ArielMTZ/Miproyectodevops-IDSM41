@@ -20,12 +20,13 @@
         <nav aria-label="Navegación principal">
             <a href="/dashboard" class="link-login">Dashboard</a>
             <a href="/projects" class="link-login" aria-current="page">Proyectos</a>
+            <a href="/tareas" class="link-login">Tareas</a>
             <a href="/estados" class="link-login">Estados de tareas</a>
             <a href="/responsables" class="link-login">Responsables</a>
         </nav>
         <div class="header-session">
             <a class="header-notifications" id="header-notifications-link"
-               href="/projects#notifications-panel" aria-label="Notificaciones: cargando">
+               href="/notificaciones" aria-label="Notificaciones: cargando">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
                      stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
                      aria-hidden="true">
@@ -41,34 +42,57 @@
     </div>
 </header>
 
-<main class="container">
+<main class="container workspace">
+    <section class="page-intro">
+        <div>
+            <p class="page-eyebrow">GESTIÓN DEL EQUIPO</p>
+            <h2>Proyectos</h2>
+            <p>Crea y administra los proyectos de tu equipo.</p>
+        </div>
+        <a class="primary-link" href="#create-project">+ Crear proyecto</a>
+    </section>
 
-    <section class="panel">
-        <h2 id="form-title">Crear proyecto</h2>
+    <section class="panel" id="create-project">
+        <div class="panel-heading">
+            <div>
+                <h2 id="form-title">Crear proyecto</h2>
+                <p>Completa la información básica para registrar un proyecto.</p>
+            </div>
+        </div>
 
-        <form id="project-form">
+        <form id="project-form" class="project-form">
             <input type="hidden" id="project-id">
 
-            <label for="nombre">Nombre del proyecto</label>
-            <input type="text" id="nombre" maxlength="150" required>
+            <div class="form-field form-field-wide">
+                <label for="nombre">Nombre del proyecto</label>
+                <input type="text" id="nombre" maxlength="150" required>
+            </div>
 
-            <label for="descripcion">Descripción</label>
-            <textarea id="descripcion" rows="3"></textarea>
+            <div class="form-field form-field-wide">
+                <label for="descripcion">Descripción</label>
+                <textarea id="descripcion" rows="3"></textarea>
+            </div>
 
-            <label for="estado">Estado</label>
-            <select id="estado">
-                <option value="pendiente">Pendiente</option>
-                <option value="activo">Activo</option>
-                <option value="finalizado">Finalizado</option>
-            </select>
+            <div class="form-field">
+                <label for="estado">Estado</label>
+                <select id="estado">
+                    <option value="pendiente">Pendiente</option>
+                    <option value="activo">Activo</option>
+                    <option value="finalizado">Finalizado</option>
+                </select>
+            </div>
 
-            <label for="fecha_inicio">Fecha de inicio</label>
-            <input type="date" id="fecha_inicio">
+            <div class="form-field">
+                <label for="fecha_inicio">Fecha de inicio</label>
+                <input type="date" id="fecha_inicio">
+            </div>
 
-            <label for="fecha_fin">Fecha de finalización</label>
-            <input type="date" id="fecha_fin">
+            <div class="form-field">
+                <label for="fecha_fin">Fecha de finalización</label>
+                <input type="date" id="fecha_fin">
+            </div>
 
-            <div class="buttons">
+            <div class="buttons form-field-wide">
                 <button type="submit" id="save-button">
                     Guardar proyecto
                 </button>
@@ -81,10 +105,13 @@
         <p id="mensaje" role="status"></p>
     </section>
 
-    <section class="panel">
+    <section class="panel" id="projects-panel">
         <div class="section-heading">
-            <h2>Proyectos registrados</h2>
-            <button type="button" id="open-tasks">Crear tarea</button>
+            <div>
+                <h2>Proyectos registrados</h2>
+                <p>Consulta y administra tus proyectos desde la tabla.</p>
+            </div>
+            <a class="button-link" href="/tareas">Ir a tareas</a>
         </div>
 
         <div class="table-container">
@@ -106,129 +133,6 @@
                 </tbody>
             </table>
         </div>
-    </section>
-
-    <section class="panel" id="assigned-tasks-panel">
-        <div class="section-heading">
-            <div>
-                <h2>Mis tareas asignadas</h2>
-                <p>Aquí aparecen las tareas que otros usuarios te asignaron.</p>
-            </div>
-            <button type="button" class="secondary" id="refresh-assigned-tasks">Actualizar</button>
-        </div>
-        <p id="assigned-tasks-message" role="status" aria-live="polite"></p>
-        <div class="table-container">
-            <table>
-                <thead>
-                    <tr>
-                        <th>Tarea</th>
-                        <th>Proyecto</th>
-                        <th>Estado</th>
-                        <th>Prioridad</th>
-                        <th>Vencimiento</th>
-                    </tr>
-                </thead>
-                <tbody id="assigned-tasks-table">
-                    <tr><td colspan="5">Cargando tus tareas asignadas...</td></tr>
-                </tbody>
-            </table>
-        </div>
-    </section>
-
-    <section class="panel" id="tasks-panel" hidden>
-        <div class="section-heading">
-            <div>
-                <h2>Tareas de <span id="selected-project-name"></span></h2>
-                <p>Crea y administra tareas del proyecto seleccionado.</p>
-            </div>
-            <button type="button" class="secondary" id="close-tasks">Cerrar</button>
-        </div>
-
-        <form id="task-form" class="task-form">
-            <label for="task-project">Proyecto</label>
-            <select id="task-project" required>
-                <option value="">Selecciona un proyecto</option>
-            </select>
-
-            <label for="task-title">Título</label>
-            <input id="task-title" maxlength="150" required>
-
-            <label for="task-description">Descripción</label>
-            <textarea id="task-description" rows="2"></textarea>
-
-            <div class="task-fields">
-                <div>
-                    <label for="task-status">Estado</label>
-                    <select id="task-status">
-                        <option value="pendiente">Pendiente</option>
-                        <option value="en_proceso">En proceso</option>
-                        <option value="completada">Completada</option>
-                    </select>
-                </div>
-                <div>
-                    <label for="task-priority">Prioridad</label>
-                    <select id="task-priority">
-                        <option value="baja">Baja</option>
-                        <option value="media" selected>Media</option>
-                        <option value="alta">Alta</option>
-                    </select>
-                </div>
-                <div>
-                    <label for="task-start">Fecha de inicio</label>
-                    <input type="date" id="task-start">
-                </div>
-                <div>
-                    <label for="task-due">Fecha de vencimiento</label>
-                    <input type="date" id="task-due">
-                </div>
-            </div>
-
-            <button type="submit" id="create-task">Crear tarea</button>
-            <p id="task-message" role="status" aria-live="polite"></p>
-        </form>
-
-        <div class="table-container">
-            <table>
-                <thead>
-                    <tr>
-                        <th>Tarea</th>
-                        <th>Estado</th>
-                        <th>Prioridad</th>
-                        <th>Vencimiento</th>
-                        <th>Acciones</th>
-                    </tr>
-                </thead>
-                <tbody id="tasks-table">
-                    <tr><td colspan="5">Selecciona un proyecto.</td></tr>
-                </tbody>
-            </table>
-        </div>
-
-        <section id="comments-panel" class="comments-panel" hidden>
-            <h3>Comentarios de <span id="selected-task-name"></span></h3>
-            <p>Para mencionar a alguien, escribe su correo registrado precedido por @, por ejemplo <code>@ana@ejemplo.com</code>.</p>
-            <form id="comment-form">
-                <label for="comment-content">Nuevo comentario</label>
-                <textarea id="comment-content" maxlength="2000" rows="3" required></textarea>
-                <button type="submit" id="send-comment">Publicar comentario</button>
-            </form>
-            <p id="comment-message" role="status" aria-live="polite"></p>
-            <ul id="comments-list" class="comments-list"></ul>
-        </section>
-    </section>
-
-    <section class="panel" id="notifications-panel">
-        <div class="section-heading">
-            <div>
-                <h2>Notificaciones</h2>
-                <p>No leídas: <strong id="notification-count">0</strong></p>
-            </div>
-            <button type="button" class="secondary" id="refresh-notifications">Actualizar</button>
-        </div>
-        <p id="notification-message" role="status" aria-live="polite"></p>
-        <ul id="notification-list" class="notification-list">
-            <li>Cargando notificaciones...</li>
-        </ul>
     </section>
 
 </main>

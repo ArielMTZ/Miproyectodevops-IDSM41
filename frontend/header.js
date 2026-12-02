@@ -66,6 +66,8 @@ window.addEventListener('notifications:updated', event => {
     actualizarContadorNotificaciones(event.detail);
 });
 
+window.addEventListener('notifications:refresh', cargarContadorNotificaciones);
+
 botonCerrarSesion.addEventListener('click', async () => {
     botonCerrarSesion.disabled = true;
     mensajeHeader.textContent = '';

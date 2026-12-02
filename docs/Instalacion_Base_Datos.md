@@ -73,10 +73,10 @@ Si la base de datos ya existía antes de agregar comentarios y notificaciones, e
 
 Las menciones se escriben usando el correo registrado del usuario, por ejemplo `@ana@ejemplo.com`.
 
-- En `Proyectos`, selecciona **Tareas** en una fila para agregar tareas al proyecto. Desde esa sección también se puede cambiar el estado y publicar comentarios.
-- La pantalla `Proyectos` muestra **Mis tareas asignadas**, que lista las tareas asignadas a la cuenta autenticada, aunque pertenezcan a proyectos de otro usuario.
-- Para asignar una tarea, abre **Responsables** y selecciona la tarea y el usuario.
-- La bandeja **Notificaciones** de la pantalla de proyectos muestra los avisos recibidos. Usa **Actualizar** para volver a consultar y **Marcar como leída** para actualizar el contador.
+- En `Proyectos` se crean y administran proyectos. El botón **Tareas** de una fila abre `/tareas` con ese proyecto seleccionado.
+- En `Tareas` (`/tareas`) se crean tareas, se actualizan sus estados, se consultan comentarios y se muestran **Mis tareas asignadas**, incluso si pertenecen a proyectos de otro usuario.
+- Para asignar una tarea, abre `Responsables` (`/responsables`) y selecciona la tarea y el usuario.
+- La página `Notificaciones` (`/notificaciones`) muestra los avisos recibidos. Usa **Actualizar** para volver a consultar y **Marcar como leída** para actualizar el contador.
 - Al abrir o actualizar la bandeja, se crea un recordatorio para cada tarea asignada que vence mañana o ya venció, siempre que no esté completada. Se genera como máximo un recordatorio por tarea y día; si continúa incompleta, vuelve a recordarse al día siguiente.
 - `GET /api/notificaciones` devuelve las últimas notificaciones del usuario autenticado y `contador_no_leidas`.
 - `GET /api/tareas/asignadas` devuelve las tareas asignadas al usuario autenticado.

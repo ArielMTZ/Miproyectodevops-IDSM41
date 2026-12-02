@@ -106,6 +106,7 @@ async function mutar(ruta, opciones) {
         limpiarEdicion();
         informar(resultado.mensaje);
         await cargarAsignaciones();
+        window.dispatchEvent(new Event('notifications:refresh'));
     } catch (error) { informar(error.message, true); }
     finally {
         ocupado = false;
