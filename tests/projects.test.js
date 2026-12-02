@@ -53,6 +53,17 @@ const datosProyecto = {
 
 describe('CRUD de proyectos', () => {
 
+    test('La pantalla de proyectos incluye gestión de tareas y notificaciones', async () => {
+        const agent = await iniciarSesion();
+        const respuesta = await agent.get('/projects').expect(200);
+
+        expect(respuesta.text).toContain('id="task-form"');
+        expect(respuesta.text).toContain('id="task-project"');
+        expect(respuesta.text).toContain('id="comment-form"');
+        expect(respuesta.text).toContain('id="notification-list"');
+        expect(respuesta.text).toContain('id="assigned-tasks-table"');
+    });
+
     test.each(['get', 'post', 'put', 'delete'])('Rechaza %s sin sesión', async (metodo) => {
         const ruta = ['get', 'post'].includes(metodo) ? '/api/proyectos' : '/api/proyectos/15';
 

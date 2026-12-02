@@ -106,6 +106,19 @@ describe('Comentarios y notificaciones', () => {
         );
     });
 
+    test('Indica cómo aplicar la migración si faltan las tablas', async () => {
+        const agent = await iniciarSesion();
+        const log = jest.spyOn(console, 'error').mockImplementation(() => {});
+        pool.execute.mockRejectedValueOnce({ code: 'ER_NO_SUCH_TABLE' });
+
+        try {
+            const respuesta = await agent.get('/api/notificaciones').expect(503);
+            expect(respuesta.body.mensaje).toContain('migration_notificaciones.sql');
+        } finally {
+            log.mockRestore();
+        }
+    });
+
     test('Marca como leída únicamente una notificación del propio usuario y actualiza contador', async () => {
         const agent = await iniciarSesion();
         pool.execute

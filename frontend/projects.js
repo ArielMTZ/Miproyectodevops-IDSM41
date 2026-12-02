@@ -4,11 +4,28 @@ const table = document.getElementById('projects-table');
 const mensaje = document.getElementById('mensaje');
 const projectId = document.getElementById('project-id');
 const dialog = document.getElementById('details-dialog');
+const tasksPanel = document.getElementById('tasks-panel');
+const tasksTable = document.getElementById('tasks-table');
+const taskForm = document.getElementById('task-form');
+const taskProject = document.getElementById('task-project');
+const taskMessage = document.getElementById('task-message');
+const assignedTasksTable = document.getElementById('assigned-tasks-table');
+const assignedTasksMessage = document.getElementById('assigned-tasks-message');
+const commentsPanel = document.getElementById('comments-panel');
+const commentsList = document.getElementById('comments-list');
+const commentForm = document.getElementById('comment-form');
+const commentMessage = document.getElementById('comment-message');
+const notificationCount = document.getElementById('notification-count');
+const notificationList = document.getElementById('notification-list');
+const notificationMessage = document.getElementById('notification-message');
 
 const formTitle = document.getElementById('form-title');
 const saveButton = document.getElementById('save-button');
 
 let proyectos = [];
+let proyectoSeleccionado = null;
+let tareaSeleccionada = null;
+let tareasProyecto = [];
 
 // Formatear fechas para los campos HTML
 function normalizarFecha(fecha) {
@@ -63,7 +80,10 @@ async function api(url, options = {}) {
 
     if (!respuesta.ok) {
         throw new Error(
-            datos.mensaje || 'Ocurrió un error en la operación.'
+            datos.mensaje ||
+            (respuesta.status === 404
+                ? 'La ruta no existe en el backend que está respondiendo. Puede estar ejecutándose otra copia o una versión anterior del servidor.'
+                : `El servidor respondió con HTTP ${respuesta.status}.`)
         );
     }
 
@@ -133,6 +153,15 @@ function renderizarProyectos() {
 
         acciones.appendChild(
             crearBoton(
+                'Tareas',
+                'tasks',
+                proyecto.id_proyecto,
+                'secondary'
+            )
+        );
+
+        acciones.appendChild(
+            crearBoton(
                 'Editar',
                 'edit',
                 proyecto.id_proyecto,
@@ -158,9 +187,222 @@ function renderizarProyectos() {
 async function listarProyectos() {
     try {
         proyectos = await api('/api/proyectos');
+        const proyectoActual = taskProject.value;
+        taskProject.replaceChildren(new Option('Selecciona un proyecto', ''));
+        proyectos.forEach(proyecto => {
+            taskProject.add(new Option(proyecto.nombre, proyecto.id_proyecto));
+        });
+        if (proyectos.some(proyecto => String(proyecto.id_proyecto) === proyectoActual)) {
+            taskProject.value = proyectoActual;
+        }
         renderizarProyectos();
     } catch (error) {
         mostrarMensaje(error.message, true);
+    }
+}
+
+function informarTarea(texto, error = false) {
+    taskMessage.textContent = texto;
+    taskMessage.className = error ? 'error' : 'success';
+}
+
+function renderizarTareas() {
+    tasksTable.replaceChildren();
+
+    if (tareasProyecto.length === 0) {
+        const fila = document.createElement('tr');
+        const celda = crearCelda('Este proyecto todavía no tiene tareas.');
+        celda.colSpan = 5;
+        fila.appendChild(celda);
+        tasksTable.appendChild(fila);
+        return;
+    }
+
+    tareasProyecto.forEach(tarea => {
+        const fila = document.createElement('tr');
+        fila.append(
+            crearCelda(tarea.titulo),
+            crearCelda(tarea.estado),
+            crearCelda(tarea.prioridad),
+            crearCelda(normalizarFecha(tarea.fecha_vencimiento))
+        );
+
+        const acciones = document.createElement('td');
+        const estado = document.createElement('select');
+        estado.setAttribute('aria-label', `Nuevo estado para ${tarea.titulo}`);
+        estado.dataset.statusId = tarea.id_tarea;
+        [
+            ['pendiente', 'Pendiente'],
+            ['en_proceso', 'En proceso'],
+            ['completada', 'Completada']
+        ].forEach(([valor, etiqueta]) => {
+            const opcion = new Option(etiqueta, valor);
+            opcion.selected = valor === tarea.estado;
+            estado.add(opcion);
+        });
+
+        const guardarEstado = crearBoton(
+            'Actualizar estado',
+            'save-status',
+            tarea.id_tarea,
+            'secondary'
+        );
+        const comentarios = crearBoton(
+            'Comentarios',
+            'comments',
+            tarea.id_tarea,
+            'secondary'
+        );
+        acciones.append(estado, guardarEstado, comentarios);
+        fila.appendChild(acciones);
+        tasksTable.appendChild(fila);
+    });
+}
+
+async function abrirTareas(idProyecto) {
+    tasksPanel.hidden = false;
+    window.scrollTo({ top: tasksPanel.offsetTop, behavior: 'smooth' });
+
+    if (!idProyecto) {
+        proyectoSeleccionado = null;
+        tareaSeleccionada = null;
+        taskProject.value = '';
+        document.getElementById('selected-project-name').textContent = '...';
+        commentsPanel.hidden = true;
+        tareasProyecto = [];
+        renderizarTareas();
+        informarTarea('Selecciona el proyecto donde quieres crear o consultar tareas.');
+        return;
+    }
+
+    const proyecto = proyectos.find(
+        item => String(item.id_proyecto) === String(idProyecto)
+    );
+    if (!proyecto) {
+        throw new Error('No se encontró el proyecto seleccionado.');
+    }
+
+    proyectoSeleccionado = proyecto;
+    taskProject.value = String(proyecto.id_proyecto);
+    document.getElementById('selected-project-name').textContent = proyecto.nombre;
+    commentsPanel.hidden = true;
+    tareaSeleccionada = null;
+    informarTarea('Cargando tareas...');
+
+    const tareas = await api('/api/tareas');
+    tareasProyecto = tareas.filter(
+        tarea => Number(tarea.id_proyecto) === Number(proyecto.id_proyecto)
+    );
+    renderizarTareas();
+    informarTarea('');
+}
+
+async function cargarComentarios(tarea) {
+    tareaSeleccionada = tarea;
+    commentsPanel.hidden = false;
+    document.getElementById('selected-task-name').textContent = tarea.titulo;
+    commentMessage.textContent = '';
+    commentsList.replaceChildren();
+
+    const comentarios = await api(`/api/tareas/${tarea.id_tarea}/comentarios`);
+    if (comentarios.length === 0) {
+        const item = document.createElement('li');
+        item.textContent = 'Todavía no hay comentarios.';
+        commentsList.appendChild(item);
+        return;
+    }
+
+    comentarios.forEach(comentario => {
+        const item = document.createElement('li');
+        const autor = document.createElement('strong');
+        autor.textContent = comentario.nombre;
+        const contenido = document.createElement('p');
+        contenido.textContent = comentario.contenido;
+        const fecha = document.createElement('small');
+        fecha.textContent = new Date(comentario.fecha_comentario).toLocaleString('es');
+        item.append(autor, contenido, fecha);
+        commentsList.appendChild(item);
+    });
+}
+
+async function cargarNotificaciones() {
+    notificationMessage.textContent = '';
+    try {
+        const resultado = await api('/api/notificaciones');
+        notificationCount.textContent = resultado.contador_no_leidas;
+        notificationList.replaceChildren();
+
+        if (resultado.notificaciones.length === 0) {
+            const item = document.createElement('li');
+            item.textContent = 'No tienes notificaciones.';
+            notificationList.appendChild(item);
+            return;
+        }
+
+        resultado.notificaciones.forEach(notificacion => {
+            const item = document.createElement('li');
+            if (notificacion.leida) item.classList.add('read');
+            const contenido = document.createElement('p');
+            contenido.textContent = notificacion.contenido;
+            const detalle = document.createElement('small');
+            detalle.textContent =
+                `${notificacion.tipo} · ${new Date(notificacion.fecha_creacion).toLocaleString('es')}`;
+            item.append(contenido, detalle);
+
+            if (!notificacion.leida) {
+                item.appendChild(crearBoton(
+                    'Marcar como leída',
+                    'read-notification',
+                    notificacion.id_notificacion,
+                    'secondary'
+                ));
+            }
+            notificationList.appendChild(item);
+        });
+    } catch (error) {
+        notificationList.replaceChildren();
+        const item = document.createElement('li');
+        item.textContent = 'No se pudieron cargar las notificaciones.';
+        notificationList.appendChild(item);
+        notificationMessage.textContent = error.message;
+        notificationMessage.className = 'error';
+    }
+}
+
+async function cargarTareasAsignadas() {
+    assignedTasksMessage.textContent = '';
+    assignedTasksTable.replaceChildren();
+
+    try {
+        const tareas = await api('/api/tareas/asignadas');
+        if (tareas.length === 0) {
+            const fila = document.createElement('tr');
+            const celda = crearCelda('No tienes tareas asignadas.');
+            celda.colSpan = 5;
+            fila.appendChild(celda);
+            assignedTasksTable.appendChild(fila);
+            return;
+        }
+
+        tareas.forEach(tarea => {
+            const fila = document.createElement('tr');
+            fila.append(
+                crearCelda(tarea.titulo),
+                crearCelda(tarea.nombre_proyecto),
+                crearCelda(tarea.estado),
+                crearCelda(tarea.prioridad),
+                crearCelda(normalizarFecha(tarea.fecha_vencimiento))
+            );
+            assignedTasksTable.appendChild(fila);
+        });
+    } catch (error) {
+        const fila = document.createElement('tr');
+        const celda = crearCelda('No se pudieron cargar las tareas asignadas.');
+        celda.colSpan = 5;
+        fila.appendChild(celda);
+        assignedTasksTable.appendChild(fila);
+        assignedTasksMessage.textContent = error.message;
+        assignedTasksMessage.className = 'error';
     }
 }
 
@@ -262,6 +504,10 @@ table.addEventListener('click', async event => {
             dialog.showModal();
         }
 
+        else if (accion === 'tasks') {
+            await abrirTareas(id);
+        }
+
         // EDITAR PROYECTO
         else if (accion === 'edit') {
 
@@ -334,6 +580,140 @@ table.addEventListener('click', async event => {
     }
 });
 
+document.getElementById('close-tasks').addEventListener('click', () => {
+    tasksPanel.hidden = true;
+    commentsPanel.hidden = true;
+    proyectoSeleccionado = null;
+    tareaSeleccionada = null;
+});
+
+document.getElementById('open-tasks').addEventListener('click', () => {
+    abrirTareas('');
+});
+
+taskProject.addEventListener('change', () => {
+    informarTarea('');
+    abrirTareas(taskProject.value).catch(error => {
+        informarTarea(error.message, true);
+    });
+});
+
+taskForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (!proyectoSeleccionado) return;
+
+    const boton = document.getElementById('create-task');
+    boton.disabled = true;
+    const datos = {
+        titulo: document.getElementById('task-title').value.trim(),
+        descripcion: document.getElementById('task-description').value,
+        estado: document.getElementById('task-status').value,
+        prioridad: document.getElementById('task-priority').value,
+        fecha_inicio: document.getElementById('task-start').value || null,
+        fecha_vencimiento: document.getElementById('task-due').value || null,
+        id_proyecto: Number(taskProject.value)
+    };
+
+    try {
+        await api('/api/tareas', {
+            method: 'POST',
+            body: JSON.stringify(datos)
+        });
+        taskForm.reset();
+        informarTarea('Tarea creada correctamente.');
+        await abrirTareas(proyectoSeleccionado.id_proyecto);
+    } catch (error) {
+        informarTarea(error.message, true);
+    } finally {
+        boton.disabled = false;
+    }
+});
+
+tasksTable.addEventListener('click', async event => {
+    const boton = event.target.closest('button[data-action]');
+    if (!boton || !tasksTable.contains(boton)) return;
+
+    const tarea = tareasProyecto.find(
+        item => String(item.id_tarea) === boton.dataset.id
+    );
+    if (!tarea) return;
+
+    boton.disabled = true;
+    try {
+        if (boton.dataset.action === 'comments') {
+            await cargarComentarios(tarea);
+        } else if (boton.dataset.action === 'save-status') {
+            const select = tasksTable.querySelector(
+                `[data-status-id="${boton.dataset.id}"]`
+            );
+            const resultado = await api(`/api/tareas/${tarea.id_tarea}/estado`, {
+                method: 'PATCH',
+                body: JSON.stringify({ estado: select.value })
+            });
+            informarTarea(resultado.mensaje);
+            await abrirTareas(proyectoSeleccionado.id_proyecto);
+            await cargarNotificaciones();
+        }
+    } catch (error) {
+        if (boton.dataset.action === 'comments') {
+            commentMessage.textContent = error.message;
+            commentMessage.className = 'error';
+        } else {
+            informarTarea(error.message, true);
+        }
+    } finally {
+        boton.disabled = false;
+    }
+});
+
+commentForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (!tareaSeleccionada) return;
+
+    const boton = document.getElementById('send-comment');
+    boton.disabled = true;
+    try {
+        const contenido = document.getElementById('comment-content').value.trim();
+        await api(`/api/tareas/${tareaSeleccionada.id_tarea}/comentarios`, {
+            method: 'POST',
+            body: JSON.stringify({ contenido })
+        });
+        commentForm.reset();
+        commentMessage.textContent = 'Comentario publicado.';
+        commentMessage.className = 'success';
+        await cargarComentarios(tareaSeleccionada);
+        await cargarNotificaciones();
+    } catch (error) {
+        commentMessage.textContent = error.message;
+        commentMessage.className = 'error';
+    } finally {
+        boton.disabled = false;
+    }
+});
+
+notificationList.addEventListener('click', async event => {
+    const boton = event.target.closest('button[data-action="read-notification"]');
+    if (!boton || !notificationList.contains(boton)) return;
+
+    boton.disabled = true;
+    try {
+        await api(`/api/notificaciones/${boton.dataset.id}/leida`, {
+            method: 'PATCH'
+        });
+        await cargarNotificaciones();
+    } catch (error) {
+        notificationMessage.textContent = error.message;
+        notificationMessage.className = 'error';
+        boton.disabled = false;
+    }
+});
+
+document.getElementById('refresh-notifications')
+    .addEventListener('click', cargarNotificaciones);
+
+document.getElementById('refresh-assigned-tasks')
+    .addEventListener('click', cargarTareasAsignadas);
+
 // Botón de cerrar detalles
 document.getElementById('close-dialog')
     .addEventListener('click', () => {
@@ -347,3 +727,5 @@ form.addEventListener('reset', () => {
 
 // Cargar proyectos al entrar
 listarProyectos();
+cargarNotificaciones();
+cargarTareasAsignadas();

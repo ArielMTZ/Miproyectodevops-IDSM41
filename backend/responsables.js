@@ -153,6 +153,11 @@ router.delete('/tareas/:id/:asignacion', validarAsignacion, async (req, res, nex
 });
 
 router.use((error, req, res, next) => {
+    if (error.code === 'ER_NO_SUCH_TABLE') {
+        return res.status(503).json({
+            mensaje: 'Faltan las tablas de notificaciones. Ejecuta database/migration_notificaciones.sql en MySQL.'
+        });
+    }
     if (error.code === 'ER_DUP_ENTRY') {
         return res.status(409).json({ mensaje: 'El usuario ya es responsable de esta tarea.' });
     }

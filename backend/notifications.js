@@ -34,6 +34,11 @@ router.get('/', async (req, res) => {
         });
     } catch (error) {
         console.error('Error al consultar notificaciones:', error);
+        if (error.code === 'ER_NO_SUCH_TABLE') {
+            return res.status(503).json({
+                mensaje: 'Faltan las tablas de notificaciones. Ejecuta database/migration_notificaciones.sql en MySQL.'
+            });
+        }
         res.status(500).json({ mensaje: 'No se pudieron consultar las notificaciones.' });
     }
 });
@@ -75,6 +80,11 @@ router.patch('/:id/leida', async (req, res) => {
         });
     } catch (error) {
         console.error('Error al marcar notificación como leída:', error);
+        if (error.code === 'ER_NO_SUCH_TABLE') {
+            return res.status(503).json({
+                mensaje: 'Faltan las tablas de notificaciones. Ejecuta database/migration_notificaciones.sql en MySQL.'
+            });
+        }
         res.status(500).json({ mensaje: 'No se pudo actualizar la notificación.' });
     }
 });

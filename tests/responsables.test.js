@@ -149,6 +149,18 @@ describe('Asignación de responsables (issue 6)', () => {
         await agent.post(base + '/tareas/10').send({ id_usuario: 8 }).expect(409);
     });
 
+    test('Informa si faltan las tablas requeridas para notificar la asignación', async () => {
+        autorizar(); usuarioExiste();
+        pool.execute.mockResolvedValueOnce([{ insertId: 3 }]);
+        pool.execute.mockRejectedValueOnce({ code: 'ER_NO_SUCH_TABLE' });
+        const log = jest.spyOn(console, 'error').mockImplementation(() => {});
+        try {
+            const respuesta = await agent.post(base + '/tareas/10')
+                .send({ id_usuario: 8 }).expect(503);
+            expect(respuesta.body.mensaje).toContain('migration_notificaciones.sql');
+        } finally { log.mockRestore(); }
+    });
+
     test('Controla fallos de base de datos sin exponer detalles', async () => {
         const log = jest.spyOn(console, 'error').mockImplementation(() => {});
         pool.execute.mockRejectedValueOnce(new Error('detalle privado'));

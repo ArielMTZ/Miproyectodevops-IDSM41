@@ -179,6 +179,39 @@ router.get('/', async (req, res) => {
     }
 });
 
+// Listar las tareas asignadas al usuario autenticado.
+router.get('/asignadas', async (req, res) => {
+    try {
+        const idUsuario = req.session.usuario.id_usuario;
+        const [tareas] = await pool.execute(
+            `SELECT
+                t.id_tarea,
+                t.titulo,
+                t.descripcion,
+                t.estado,
+                t.prioridad,
+                DATE_FORMAT(t.fecha_inicio, '%Y-%m-%d') AS fecha_inicio,
+                DATE_FORMAT(t.fecha_vencimiento, '%Y-%m-%d') AS fecha_vencimiento,
+                t.id_proyecto,
+                p.nombre AS nombre_proyecto,
+                r.fecha_asignacion
+             FROM responsables r
+             INNER JOIN tareas t ON t.id_tarea = r.id_tarea
+             INNER JOIN proyectos p ON p.id_proyecto = t.id_proyecto
+             WHERE r.id_usuario = ?
+             ORDER BY r.fecha_asignacion DESC, t.fecha_creacion DESC`,
+            [idUsuario]
+        );
+
+        res.json(tareas);
+    } catch (error) {
+        console.error('Error al listar tareas asignadas:', error);
+        res.status(500).json({
+            mensaje: 'No se pudieron consultar las tareas asignadas.'
+        });
+    }
+});
+
 // CONSULTAR UNA TAREA
 router.get('/:id', validarId, async (req, res) => {
     try {

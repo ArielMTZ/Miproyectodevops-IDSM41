@@ -139,3 +139,91 @@ dialog {
 dialog::backdrop {
     background: #0008;
 }
+
+.section-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+}
+
+.section-heading h2 {
+    margin-bottom: 8px;
+}
+
+.section-heading p {
+    margin-top: 0;
+}
+
+.task-form {
+    margin: 20px 0;
+    padding: 18px;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    background: #f8fafc;
+}
+
+.task-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+}
+
+.task-fields > div {
+    display: grid;
+    gap: 8px;
+}
+
+#tasks-table select {
+    width: auto;
+    min-width: 125px;
+    padding: 8px;
+}
+
+.comments-panel {
+    margin-top: 24px;
+    padding-top: 18px;
+    border-top: 1px solid #e2e8f0;
+}
+
+.comments-panel h3 {
+    color: #244b91;
+}
+
+.comments-list,
+.notification-list {
+    display: grid;
+    gap: 10px;
+    padding: 0;
+    list-style: none;
+}
+
+.comments-list li,
+.notification-list li {
+    padding: 14px;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    overflow-wrap: anywhere;
+}
+
+.comments-list p,
+.notification-list p {
+    margin: 8px 0;
+}
+
+.notification-list .read {
+    background: #f8fafc;
+    color: #64748b;
+}
+
+@media (max-width: 700px) {
+    .header {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 14px;
+    }
+
+    .section-heading {
+        flex-direction: column;
+    }
+}

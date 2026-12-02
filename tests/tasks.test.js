@@ -197,4 +197,25 @@ describe('CRUD de tareas', () => {
             .toBe('Tarea de prueba');
     });
 
+    test('Listar tareas asignadas al usuario autenticado', async () => {
+        const agent = await iniciarSesion();
+        const tareas = [{
+            id_tarea: 25,
+            titulo: 'Tarea asignada',
+            estado: 'pendiente',
+            prioridad: 'media',
+            id_proyecto: 15,
+            nombre_proyecto: 'Proyecto compartido'
+        }];
+        pool.execute.mockResolvedValueOnce([tareas]);
+
+        const respuesta = await agent.get('/api/tareas/asignadas').expect(200);
+
+        expect(respuesta.body).toEqual(tareas);
+        expect(pool.execute).toHaveBeenCalledWith(
+            expect.stringContaining('WHERE r.id_usuario = ?'),
+            [7]
+        );
+    });
+
 });
