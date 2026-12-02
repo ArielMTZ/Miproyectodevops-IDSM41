@@ -440,30 +440,22 @@ dialog::backdrop {
     color: #244b91;
 }
 
-.comments-list,
-.notification-list {
+.comments-list {
     display: grid;
     gap: 10px;
     padding: 0;
     list-style: none;
 }
 
-.comments-list li,
-.notification-list li {
+.comments-list li {
     padding: 14px;
     border: 1px solid #e2e8f0;
     border-radius: 8px;
     overflow-wrap: anywhere;
 }
 
-.comments-list p,
-.notification-list p {
+.comments-list p {
     margin: 8px 0;
-}
-
-.notification-list .read {
-    background: #f8fafc;
-    color: #64748b;
 }
 
 @media (max-width: 900px) {

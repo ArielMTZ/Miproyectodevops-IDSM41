@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Notificaciones | MyProyectoDevOps</title>
     <link rel="stylesheet" href="/assets/projects.css">
+    <link rel="stylesheet" href="/assets/notifications.css">
     <script src="/assets/notifications.js" defer></script>
     <script src="/assets/header.js" defer></script>
 </head>
@@ -24,7 +25,7 @@
             </nav>
             <div class="header-session">
                 <a class="header-notifications" id="header-notifications-link"
-                   href="/notificaciones" aria-label="Notificaciones: cargando">
+                   href="/notificaciones" aria-current="page" aria-label="Notificaciones: cargando">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
                          stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
                          aria-hidden="true">
@@ -61,7 +62,7 @@
             </div>
             <p id="notification-message" role="status" aria-live="polite"></p>
             <ul id="notification-list" class="notification-list">
-                <li>Cargando notificaciones...</li>
+                <li class="notification-placeholder">Cargando notificaciones...</li>
             </ul>
         </section>
     </main>

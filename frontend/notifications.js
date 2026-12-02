@@ -31,27 +31,60 @@ async function api(url, options = {}) {
     return datos;
 }
 
-function crearCeldaNotificacion(notificacion) {
+const tiposNotificacion = new Map([
+    ['asignacion', 'Asignación'],
+    ['cambio_estado', 'Cambio de estado'],
+    ['mencion', 'Mención']
+]);
+
+function crearNotificacion(notificacion) {
     const item = document.createElement('li');
-    if (notificacion.leida) item.classList.add('read');
+    item.className = notificacion.leida ? 'notification-item' : 'notification-item unread';
+
+    const cuerpo = document.createElement('div');
+    const detalle = document.createElement('div');
+    detalle.className = 'notification-details';
+
+    const tipo = document.createElement('span');
+    tipo.className = 'notification-type';
+    tipo.textContent = tiposNotificacion.get(notificacion.tipo) || 'Notificación';
+
+    detalle.append(tipo);
+    const fechaCreacion = new Date(notificacion.fecha_creacion);
+    if (notificacion.fecha_creacion && !Number.isNaN(fechaCreacion.getTime())) {
+        const fecha = document.createElement('time');
+        fecha.dateTime = fechaCreacion.toISOString();
+        fecha.textContent = fechaCreacion.toLocaleString('es');
+        detalle.append(fecha);
+    }
 
     const contenido = document.createElement('p');
     contenido.textContent = notificacion.contenido;
-    const detalle = document.createElement('small');
-    detalle.textContent =
-        `${notificacion.tipo} · ${new Date(notificacion.fecha_creacion).toLocaleString('es')}`;
-    item.append(contenido, detalle);
+    cuerpo.append(detalle, contenido);
+    item.append(cuerpo);
 
-    if (!notificacion.leida) {
+    if (notificacion.leida) {
+        const estado = document.createElement('span');
+        estado.className = 'notification-state';
+        estado.textContent = 'Leída';
+        item.append(estado);
+    } else {
         const boton = document.createElement('button');
         boton.type = 'button';
         boton.textContent = 'Marcar como leída';
         boton.dataset.id = notificacion.id_notificacion;
-        boton.className = 'secondary';
-        item.appendChild(boton);
+        boton.className = 'notification-action';
+        item.append(boton);
     }
 
     return item;
+}
+
+function mostrarEstadoLista(texto) {
+    const item = document.createElement('li');
+    item.className = 'notification-placeholder';
+    item.textContent = texto;
+    notificationList.replaceChildren(item);
 }
 
 async function cargarNotificaciones() {
@@ -67,22 +100,17 @@ async function cargarNotificaciones() {
         notificationList.replaceChildren();
 
         if (resultado.notificaciones.length === 0) {
-            const item = document.createElement('li');
-            item.textContent = 'No tienes notificaciones.';
-            notificationList.appendChild(item);
+            mostrarEstadoLista('No tienes notificaciones.');
             return;
         }
 
         resultado.notificaciones.forEach(notificacion => {
-            notificationList.appendChild(crearCeldaNotificacion(notificacion));
+            notificationList.appendChild(crearNotificacion(notificacion));
         });
     } catch (error) {
         notificationMessage.textContent = error.message;
         notificationMessage.className = 'error';
-        notificationList.replaceChildren();
-        const item = document.createElement('li');
-        item.textContent = 'No se pudieron cargar las notificaciones.';
-        notificationList.appendChild(item);
+        mostrarEstadoLista('No se pudieron cargar las notificaciones.');
     }
 }
 
