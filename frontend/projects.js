@@ -330,6 +330,9 @@ async function cargarNotificaciones() {
     try {
         const resultado = await api('/api/notificaciones');
         notificationCount.textContent = resultado.contador_no_leidas;
+        window.dispatchEvent(new CustomEvent('notifications:updated', {
+            detail: resultado.contador_no_leidas
+        }));
         notificationList.replaceChildren();
 
         if (resultado.notificaciones.length === 0) {
