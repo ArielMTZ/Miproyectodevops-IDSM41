@@ -8,10 +8,19 @@ const commentsPanel = document.getElementById('comments-panel');
 const commentsList = document.getElementById('comments-list');
 const commentForm = document.getElementById('comment-form');
 const commentMessage = document.getElementById('comment-message');
+const sendCommentButton = document.getElementById('send-comment');
 const createTaskButton = document.getElementById('create-task');
+
+const assignmentDialog = document.getElementById('assignment-dialog');
+const assignmentForm = document.getElementById('assignment-form');
+const assignmentUser = document.getElementById('assignment-user');
+const assignmentMessage = document.getElementById('assignment-message');
+const saveAssignmentButton = document.getElementById('save-assignment');
+const closeAssignmentButton = document.getElementById('close-assignment');
 
 let tareasProyecto = [];
 let tareaSeleccionada = null;
+let seleccionAsignacion = null;
 
 async function api(url, options = {}) {
     const respuesta = await fetch(url, {
@@ -57,13 +66,19 @@ function notificarCambio() {
     window.dispatchEvent(new Event('notifications:refresh'));
 }
 
+const estadosTarea = new Map([
+    ['pendiente', 'Pendiente'],
+    ['en_proceso', 'En proceso'],
+    ['completada', 'Completada']
+]);
+
 function renderizarTareas() {
     taskTable.replaceChildren();
 
     if (!projectSelect.value) {
         const fila = document.createElement('tr');
         const celda = crearCelda('Selecciona un proyecto para consultar sus tareas.');
-        celda.colSpan = 5;
+        celda.colSpan = 6;
         fila.appendChild(celda);
         taskTable.appendChild(fila);
         return;
@@ -72,7 +87,7 @@ function renderizarTareas() {
     if (tareasProyecto.length === 0) {
         const fila = document.createElement('tr');
         const celda = crearCelda('Este proyecto todavía no tiene tareas.');
-        celda.colSpan = 5;
+        celda.colSpan = 6;
         fila.appendChild(celda);
         taskTable.appendChild(fila);
         return;
@@ -80,26 +95,40 @@ function renderizarTareas() {
 
     tareasProyecto.forEach(tarea => {
         const fila = document.createElement('tr');
+        const responsables = [...(tarea.responsables ?? [])]
+            .sort((a, b) => a.localeCompare(b, 'es'));
+        const asignadaA = crearCelda(responsables.join(', ') || 'Sin asignar');
+        asignadaA.className = 'task-assignees';
+        if (responsables.length === 0) {
+            const asignar = document.createElement('button');
+            asignar.type = 'button';
+            asignar.textContent = 'Asignar';
+            asignar.className = 'task-dialog-button';
+            asignar.dataset.action = 'assign';
+            asignar.dataset.id = tarea.id_tarea;
+            asignar.setAttribute('aria-haspopup', 'dialog');
+            asignar.setAttribute('aria-label', `Asignar responsable a ${tarea.titulo}`);
+            asignadaA.append(asignar);
+        }
         fila.append(
             crearCelda(tarea.titulo),
-            crearCelda(tarea.estado),
+            crearCelda(estadosTarea.get(tarea.estado)),
             crearCelda(tarea.prioridad),
-            crearCelda(tarea.fecha_vencimiento)
+            crearCelda(tarea.fecha_vencimiento || '—'),
+            asignadaA
         );
 
         const acciones = document.createElement('td');
+        const controles = document.createElement('div');
+        controles.className = 'task-row-actions';
         const estado = document.createElement('select');
         estado.setAttribute('aria-label', `Nuevo estado para ${tarea.titulo}`);
         estado.dataset.statusId = tarea.id_tarea;
-        [
-            ['pendiente', 'Pendiente'],
-            ['en_proceso', 'En proceso'],
-            ['completada', 'Completada']
-        ].forEach(([valor, etiqueta]) => {
+        for (const [valor, etiqueta] of estadosTarea) {
             const opcion = new Option(etiqueta, valor);
             opcion.selected = valor === tarea.estado;
             estado.add(opcion);
-        });
+        }
 
         const actualizar = document.createElement('button');
         actualizar.type = 'button';
@@ -113,16 +142,18 @@ function renderizarTareas() {
         comentarios.textContent = 'Comentarios';
         comentarios.dataset.action = 'comments';
         comentarios.dataset.id = tarea.id_tarea;
-        comentarios.className = 'secondary';
+        comentarios.className = 'task-dialog-button';
+        comentarios.setAttribute('aria-haspopup', 'dialog');
 
-        acciones.append(estado, actualizar, comentarios);
+        controles.append(estado, actualizar, comentarios);
+        acciones.append(controles);
         fila.appendChild(acciones);
         taskTable.appendChild(fila);
     });
 }
 
 async function cargarTareasProyecto() {
-    commentsPanel.hidden = true;
+    if (commentsPanel.open) commentsPanel.close();
     tareaSeleccionada = null;
 
     if (!projectSelect.value) {
@@ -218,13 +249,9 @@ async function cargarTareasAsignadas() {
 }
 
 async function cargarComentarios(tarea) {
-    tareaSeleccionada = tarea;
-    commentsPanel.hidden = false;
-    document.getElementById('selected-task-name').textContent = tarea.titulo;
-    commentMessage.textContent = '';
-    commentsList.replaceChildren();
-
     const comentarios = await api(`/api/tareas/${tarea.id_tarea}/comentarios`);
+    if (tareaSeleccionada !== tarea || !commentsPanel.open) return;
+    commentsList.replaceChildren();
     if (comentarios.length === 0) {
         const item = document.createElement('li');
         item.textContent = 'Todavía no hay comentarios.';
@@ -244,6 +271,35 @@ async function cargarComentarios(tarea) {
         commentsList.appendChild(item);
     });
 }
+
+async function abrirComentarios(tarea) {
+    const seleccion = { ...tarea };
+    tareaSeleccionada = seleccion;
+    document.getElementById('selected-task-name').textContent = tarea.titulo;
+    commentForm.reset();
+    commentMessage.className = '';
+    commentMessage.textContent = 'Cargando comentarios...';
+    commentsList.replaceChildren();
+    sendCommentButton.disabled = true;
+    commentsPanel.showModal();
+
+    try {
+        await cargarComentarios(seleccion);
+        if (tareaSeleccionada === seleccion && commentsPanel.open) commentMessage.textContent = '';
+    } catch (error) {
+        if (tareaSeleccionada === seleccion && commentsPanel.open) {
+            commentMessage.textContent = error.message;
+            commentMessage.className = 'error';
+        }
+    } finally {
+        if (tareaSeleccionada === seleccion) sendCommentButton.disabled = false;
+    }
+}
+
+document.getElementById('close-comments').addEventListener('click', () => commentsPanel.close());
+commentsPanel.addEventListener('close', () => {
+    if (!commentsPanel.open) tareaSeleccionada = null;
+});
 
 projectSelect.addEventListener('change', cargarTareasProyecto);
 document.getElementById('refresh-assigned-tasks')
@@ -286,6 +342,73 @@ taskForm.addEventListener('submit', async event => {
     }
 });
 
+async function abrirAsignacion(tarea) {
+    const seleccion = { tarea };
+    seleccionAsignacion = seleccion;
+    document.getElementById('assignment-task').textContent = tarea.titulo;
+    assignmentMessage.className = '';
+    assignmentMessage.textContent = 'Cargando usuarios...';
+    assignmentUser.replaceChildren(new Option('Selecciona un usuario', ''));
+    assignmentUser.disabled = true;
+    saveAssignmentButton.disabled = true;
+    assignmentDialog.showModal();
+
+    try {
+        const usuarios = await api('/api/responsables/usuarios');
+        if (seleccionAsignacion !== seleccion || !assignmentDialog.open) return;
+
+        for (const usuario of usuarios) {
+            assignmentUser.add(new Option(usuario.nombre, usuario.id_usuario));
+        }
+        assignmentUser.disabled = usuarios.length === 0;
+        assignmentMessage.textContent = usuarios.length ? '' : 'No hay usuarios disponibles.';
+    } catch (error) {
+        if (seleccionAsignacion !== seleccion || !assignmentDialog.open) return;
+        assignmentMessage.className = 'error';
+        assignmentMessage.textContent = error.message;
+    }
+}
+
+closeAssignmentButton.addEventListener('click', () => assignmentDialog.close());
+assignmentDialog.addEventListener('cancel', event => {
+    if (closeAssignmentButton.disabled) event.preventDefault();
+});
+assignmentUser.addEventListener('change', () => {
+    saveAssignmentButton.disabled = !assignmentUser.value;
+});
+
+assignmentForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (!seleccionAsignacion || !assignmentUser.value || saveAssignmentButton.disabled) return;
+
+    const { tarea } = seleccionAsignacion;
+    const usuario = assignmentUser.selectedOptions[0];
+    saveAssignmentButton.disabled = true;
+    closeAssignmentButton.disabled = true;
+    assignmentUser.disabled = true;
+    assignmentMessage.className = '';
+    assignmentMessage.textContent = 'Guardando asignación...';
+
+    try {
+        await api(`/api/responsables/tareas/${tarea.id_tarea}`, {
+            method: 'POST',
+            body: JSON.stringify({ id_usuario: Number(usuario.value) })
+        });
+        tarea.responsables = [usuario.textContent];
+        assignmentDialog.close();
+        renderizarTareas();
+        cargarTareasAsignadas();
+        notificarCambio();
+    } catch (error) {
+        assignmentMessage.className = 'error';
+        assignmentMessage.textContent = error.message;
+    } finally {
+        saveAssignmentButton.disabled = false;
+        closeAssignmentButton.disabled = false;
+        assignmentUser.disabled = false;
+    }
+});
+
 taskTable.addEventListener('click', async event => {
     const boton = event.target.closest('button[data-action]');
     if (!boton || !taskTable.contains(boton)) return;
@@ -298,7 +421,9 @@ taskTable.addEventListener('click', async event => {
     boton.disabled = true;
     try {
         if (boton.dataset.action === 'comments') {
-            await cargarComentarios(tarea);
+            await abrirComentarios(tarea);
+        } else if (boton.dataset.action === 'assign') {
+            await abrirAsignacion(tarea);
         } else if (boton.dataset.action === 'save-status') {
             const estado = taskTable.querySelector(
                 `[data-status-id="${boton.dataset.id}"]`
@@ -316,12 +441,7 @@ taskTable.addEventListener('click', async event => {
             notificarCambio();
         }
     } catch (error) {
-        if (boton.dataset.action === 'comments') {
-            commentMessage.textContent = error.message;
-            commentMessage.className = 'error';
-        } else {
-            informarTarea(error.message, true);
-        }
+        informarTarea(error.message, true);
     } finally {
         boton.disabled = false;
     }
@@ -329,26 +449,36 @@ taskTable.addEventListener('click', async event => {
 
 commentForm.addEventListener('submit', async event => {
     event.preventDefault();
-    if (!tareaSeleccionada) return;
+    const tarea = tareaSeleccionada;
+    if (!tarea || sendCommentButton.disabled) return;
 
-    const boton = document.getElementById('send-comment');
-    boton.disabled = true;
+    sendCommentButton.disabled = true;
     try {
         const contenido = document.getElementById('comment-content').value.trim();
-        await api(`/api/tareas/${tareaSeleccionada.id_tarea}/comentarios`, {
+        await api(`/api/tareas/${tarea.id_tarea}/comentarios`, {
             method: 'POST',
             body: JSON.stringify({ contenido })
         });
+        notificarCambio();
+        if (tareaSeleccionada !== tarea || !commentsPanel.open) return;
+
         commentForm.reset();
         commentMessage.textContent = 'Comentario publicado.';
         commentMessage.className = 'success';
-        await cargarComentarios(tareaSeleccionada);
-        notificarCambio();
+        try {
+            await cargarComentarios(tarea);
+        } catch {
+            if (tareaSeleccionada === tarea && commentsPanel.open) {
+                commentMessage.textContent = 'Comentario publicado. Vuelve a abrir la ventana para actualizar la lista.';
+            }
+        }
     } catch (error) {
-        commentMessage.textContent = error.message;
-        commentMessage.className = 'error';
+        if (tareaSeleccionada === tarea && commentsPanel.open) {
+            commentMessage.textContent = error.message;
+            commentMessage.className = 'error';
+        }
     } finally {
-        boton.disabled = false;
+        if (tareaSeleccionada === tarea) sendCommentButton.disabled = false;
     }
 });
 

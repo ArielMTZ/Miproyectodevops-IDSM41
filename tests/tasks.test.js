@@ -55,6 +55,28 @@ const datosTarea = {
 
 describe('CRUD de tareas', () => {
 
+    test('Lista los nombres de responsables en las tareas de proyectos propios', async () => {
+        const agent = await iniciarSesion();
+        pool.execute
+            .mockResolvedValueOnce([[{ id_tarea: 25 }, { id_tarea: 26 }, { id_tarea: 27 }]])
+            .mockResolvedValueOnce([[
+                { id_tarea: 25, nombre: 'Ana' },
+                { id_tarea: 27, nombre: 'Sof?a' },
+                { id_tarea: 25, nombre: 'Luis' }
+            ]]);
+
+        await agent.get('/api/tareas').expect(200, [
+            { id_tarea: 25, responsables: ['Ana', 'Luis'] },
+            { id_tarea: 26, responsables: [] },
+            { id_tarea: 27, responsables: ['Sof?a'] }
+        ]);
+
+        const [consulta, parametros] = pool.execute.mock.lastCall;
+        expect(consulta).toContain('ON t.id_tarea = r.id_tarea');
+        expect(consulta).toContain('WHERE p.id_usuario = ?');
+        expect(parametros).toEqual([7]);
+    });
+
     test('Crear tarea', async () => {
         const agent = await iniciarSesion();
 
@@ -186,7 +208,7 @@ describe('CRUD de tareas', () => {
                 id_proyecto: 15,
                 id_creador: 7
             }]
-        ]);
+        ]).mockResolvedValueOnce([[]]);
 
         const respuesta = await agent
             .get('/api/tareas')

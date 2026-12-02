@@ -168,7 +168,28 @@ router.get('/', async (req, res) => {
             [idUsuario]
         );
 
-        res.json(tareas);
+        if (tareas.length === 0) return res.json(tareas);
+
+        const [asignaciones] = await pool.execute(
+            `SELECT r.id_tarea, u.nombre
+             FROM responsables r
+             INNER JOIN usuarios u ON u.id_usuario = r.id_usuario
+             INNER JOIN tareas t ON t.id_tarea = r.id_tarea
+             INNER JOIN proyectos p ON p.id_proyecto = t.id_proyecto
+             WHERE p.id_usuario = ?`,
+            [idUsuario]
+        );
+
+        const responsablesPorTarea = new Map();
+        for (const { id_tarea, nombre } of asignaciones) {
+            if (!responsablesPorTarea.has(id_tarea)) responsablesPorTarea.set(id_tarea, []);
+            responsablesPorTarea.get(id_tarea).push(nombre);
+        }
+
+        res.json(tareas.map(tarea => ({
+            ...tarea,
+            responsables: responsablesPorTarea.get(tarea.id_tarea) ?? []
+        })));
 
     } catch (error) {
         console.error('Error al listar tareas:', error);

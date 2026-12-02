@@ -430,16 +430,6 @@ dialog::backdrop {
     padding: 8px;
 }
 
-.comments-panel {
-    margin-top: 24px;
-    padding-top: 18px;
-    border-top: 1px solid #e2e8f0;
-}
-
-.comments-panel h3 {
-    color: #244b91;
-}
-
 .comments-list {
     display: grid;
     gap: 10px;

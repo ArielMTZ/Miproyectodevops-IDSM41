@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Tareas | MyProyectoDevOps</title>
     <link rel="stylesheet" href="/assets/projects.css">
+    <link rel="stylesheet" href="/assets/tasks.css">
     <script src="/assets/tasks.js" defer></script>
     <script src="/assets/sections.js" defer></script>
     <script src="/assets/header.js" defer></script>
@@ -144,27 +145,45 @@
                             <th>Estado</th>
                             <th>Prioridad</th>
                             <th>Vencimiento</th>
+                            <th>Asignada a</th>
                             <th>Acciones</th>
                         </tr>
                     </thead>
                     <tbody id="tasks-table">
-                        <tr><td colspan="5">Selecciona un proyecto.</td></tr>
+                        <tr><td colspan="6">Selecciona un proyecto.</td></tr>
                     </tbody>
                 </table>
             </div>
 
-            <section id="comments-panel" class="comments-panel" hidden>
-                <h3>Comentarios de <span id="selected-task-name"></span></h3>
-                <p>Para mencionar a alguien, escribe su correo registrado precedido por @, por ejemplo <code>@ana@ejemplo.com</code>.</p>
-                <form id="comment-form">
-                    <label for="comment-content">Nuevo comentario</label>
-                    <textarea id="comment-content" maxlength="2000" rows="3" required></textarea>
-                    <button type="submit" id="send-comment">Publicar comentario</button>
-                </form>
-                <p id="comment-message" role="status" aria-live="polite"></p>
-                <ul id="comments-list" class="comments-list"></ul>
-            </section>
         </section>
+
+        <dialog id="comments-panel" aria-labelledby="comments-title">
+            <div class="task-dialog-heading">
+                <h2 id="comments-title">Comentarios de <span id="selected-task-name"></span></h2>
+                <button type="button" class="secondary" id="close-comments">Cerrar</button>
+            </div>
+            <p>Para mencionar a alguien, escribe su correo registrado precedido por @, por ejemplo <code>@ana@ejemplo.com</code>.</p>
+            <form id="comment-form">
+                <label for="comment-content">Nuevo comentario</label>
+                <textarea id="comment-content" maxlength="2000" rows="3" required></textarea>
+                <button type="submit" id="send-comment">Publicar comentario</button>
+            </form>
+            <p id="comment-message" role="status" aria-live="polite"></p>
+            <ul id="comments-list" class="comments-list"></ul>
+        </dialog>
+        <dialog id="assignment-dialog" aria-labelledby="assignment-title">
+            <div class="task-dialog-heading">
+                <h2 id="assignment-title">Asignar responsable</h2>
+                <button type="button" class="secondary" id="close-assignment">Cerrar</button>
+            </div>
+            <p id="assignment-task"></p>
+            <form id="assignment-form">
+                <label for="assignment-user">Usuario</label>
+                <select id="assignment-user" required disabled></select>
+                <button type="submit" id="save-assignment" disabled>Asignar</button>
+            </form>
+            <p id="assignment-message" role="status"></p>
+        </dialog>
     </main>
 </body>
 </html>
