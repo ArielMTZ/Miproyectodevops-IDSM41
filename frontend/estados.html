@@ -6,11 +6,24 @@
     <title>Estados de tareas | MyProyectoDevOps</title>
     <link rel="stylesheet" href="/assets/projects.css">
     <script src="/assets/estados.js" defer></script>
+    <script src="/assets/header.js" defer></script>
 </head>
 <body>
     <header class="header">
-        <div><h1>MyProyectoDevOps</h1><p>Cambio de estado de tareas</p></div>
-        <a href="/projects" class="link-login">Proyectos</a>
+        <div class="header-brand"><h1>MyProyectoDevOps</h1><p>Cambio de estado de tareas</p></div>
+        <div class="header-actions">
+            <nav aria-label="Navegación principal">
+                <a href="/dashboard" class="link-login">Dashboard</a>
+                <a href="/projects" class="link-login">Proyectos</a>
+                <a href="/estados" class="link-login" aria-current="page">Estados de tareas</a>
+                <a href="/responsables" class="link-login">Responsables</a>
+            </nav>
+            <div class="header-session">
+                <span>Hola, <strong id="header-user-name">...</strong></span>
+                <button type="button" class="secondary" id="logout-button">Cerrar sesión</button>
+                <span id="header-message" role="status" aria-live="polite"></span>
+            </div>
+        </div>
     </header>
     <main class="container">
         <section class="panel">

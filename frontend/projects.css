@@ -13,10 +13,11 @@ body {
 .header {
     background: #172b55;
     color: white;
-    padding: 20px 6%;
+    padding: 16px 6%;
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 24px;
 }
 
 .header h1 {
@@ -30,6 +31,45 @@ body {
 .link-login {
     color: white;
     text-decoration: none;
+}
+
+.header-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 16px 24px;
+}
+
+.header nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+}
+
+.header nav a[aria-current="page"] {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+
+.header-session {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.header-session button {
+    margin: 0;
+    border: 1px solid #ffffff80;
+    background: transparent;
+}
+
+#header-message {
+    flex-basis: 100%;
+    color: #ffd5d5;
+    font-size: 0.875rem;
+    text-align: right;
 }
 
 .container {
@@ -221,6 +261,14 @@ dialog::backdrop {
         align-items: flex-start;
         flex-direction: column;
         gap: 14px;
+    }
+
+    .header-actions {
+        justify-content: flex-start;
+    }
+
+    #header-message {
+        text-align: left;
     }
 
     .section-heading {
