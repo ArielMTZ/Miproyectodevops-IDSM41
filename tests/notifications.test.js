@@ -81,10 +81,11 @@ describe('Comentarios y notificaciones', () => {
             id_notificacion: 4,
             id_tarea: 25,
             tipo: 'asignacion',
-            contenido: 'Te asignaron la tarea "Tarea de prueba".',
+            contenido: 'Tienes una tarea asignada: "Tarea de prueba".',
             leida: 0
         }];
         pool.execute
+            .mockResolvedValueOnce([[]])
             .mockResolvedValueOnce([[{ contador_no_leidas: 1 }]])
             .mockResolvedValueOnce([notificaciones]);
 
@@ -96,13 +97,109 @@ describe('Comentarios y notificaciones', () => {
         });
         expect(pool.execute).toHaveBeenNthCalledWith(
             1,
+            expect.stringContaining("DATE_ADD(CURDATE(), INTERVAL 1 DAY)"),
+            [7, 'vencimiento']
+        );
+        expect(pool.execute).toHaveBeenNthCalledWith(
+            2,
             expect.stringContaining('WHERE id_usuario = ? AND leida = 0'),
             [7]
         );
         expect(pool.execute).toHaveBeenNthCalledWith(
-            2,
+            3,
             expect.stringContaining('WHERE id_usuario = ?'),
             [7]
+        );
+    });
+
+    test('Crea un recordatorio único para mañana de tareas asignadas no completadas', async () => {
+        const agent = await iniciarSesion();
+        const fechaVencimiento = '2026-12-03';
+        const contenido = `La tarea "Entregar reporte" vence mañana (${fechaVencimiento}) y aún no está completada.`;
+        pool.execute
+            .mockResolvedValueOnce([[
+                {
+                    id_tarea: 25,
+                    titulo: 'Entregar reporte',
+                    fecha_vencimiento: fechaVencimiento,
+                    dias_para_vencer: 1
+                }
+            ]])
+            .mockResolvedValueOnce([{ affectedRows: 1 }])
+            .mockResolvedValueOnce([[{ contador_no_leidas: 1 }]])
+            .mockResolvedValueOnce([[
+                {
+                    id_notificacion: 6,
+                    id_tarea: 25,
+                    tipo: 'vencimiento',
+                    contenido,
+                    leida: 0
+                }
+            ]]);
+
+        const respuesta = await agent.get('/api/notificaciones').expect(200);
+
+        expect(respuesta.body.contador_no_leidas).toBe(1);
+        expect(respuesta.body.notificaciones[0]).toMatchObject({
+            id_tarea: 25,
+            tipo: 'vencimiento',
+            contenido
+        });
+        expect(pool.execute).toHaveBeenNthCalledWith(
+            1,
+            expect.stringContaining("t.estado <> 'completada'"),
+            [7, 'vencimiento']
+        );
+        expect(pool.execute.mock.calls[0][0]).toContain(
+            'n.fecha_creacion >= CURDATE()'
+        );
+        expect(pool.execute).toHaveBeenNthCalledWith(
+            2,
+            expect.stringContaining('INSERT INTO notificaciones'),
+            [
+                7,
+                25,
+                'vencimiento',
+                contenido
+            ]
+        );
+    });
+
+    test('Vuelve a recordar una tarea vencida al día siguiente si sigue incompleta', async () => {
+        const agent = await iniciarSesion();
+        const fechaVencimiento = '2026-12-01';
+        const contenido = `La tarea "Entregar reporte" venció el ${fechaVencimiento} y aún no está completada.`;
+        pool.execute
+            .mockResolvedValueOnce([[
+                {
+                    id_tarea: 25,
+                    titulo: 'Entregar reporte',
+                    fecha_vencimiento: fechaVencimiento,
+                    dias_para_vencer: -1
+                }
+            ]])
+            .mockResolvedValueOnce([{ affectedRows: 1 }])
+            .mockResolvedValueOnce([[{ contador_no_leidas: 1 }]])
+            .mockResolvedValueOnce([[
+                {
+                    id_notificacion: 7,
+                    id_tarea: 25,
+                    tipo: 'vencimiento',
+                    contenido,
+                    leida: 0
+                }
+            ]]);
+
+        const respuesta = await agent.get('/api/notificaciones').expect(200);
+
+        expect(respuesta.body.notificaciones[0].contenido).toBe(contenido);
+        expect(pool.execute.mock.calls[0][0]).toContain(
+            'n.fecha_creacion < DATE_ADD(CURDATE(), INTERVAL 1 DAY)'
+        );
+        expect(pool.execute).toHaveBeenNthCalledWith(
+            2,
+            expect.stringContaining('INSERT INTO notificaciones'),
+            [7, 25, 'vencimiento', contenido]
         );
     });
 

@@ -56,7 +56,7 @@ describe('Asignación de responsables (issue 6)', () => {
             'INSERT INTO responsables (id_tarea, id_usuario) VALUES (?, ?)', [10, 8]);
         expect(pool.execute).toHaveBeenLastCalledWith(
             expect.stringContaining('INSERT INTO notificaciones'),
-            [8, 10, 'asignacion', 'Te asignaron la tarea "Tarea de prueba".']
+            [8, 10, 'asignacion', 'Tienes una tarea asignada: "Tarea de prueba".']
         );
     });
 
@@ -69,7 +69,7 @@ describe('Asignación de responsables (issue 6)', () => {
         expect(pool.execute).toHaveBeenCalledWith(expect.stringContaining('UPDATE responsables'), [8, 2, 10]);
         expect(pool.execute).toHaveBeenLastCalledWith(
             expect.stringContaining('INSERT INTO notificaciones'),
-            [8, 10, 'asignacion', 'Te asignaron la tarea "Tarea de prueba".']
+            [8, 10, 'asignacion', 'Tienes una tarea asignada: "Tarea de prueba".']
         );
     });
 

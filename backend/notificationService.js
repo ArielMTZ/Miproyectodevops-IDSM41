@@ -3,7 +3,8 @@ const pool = require('../database/connection');
 const TIPOS_NOTIFICACION = {
     ASIGNACION: 'asignacion',
     CAMBIO_ESTADO: 'cambio_estado',
-    MENCION: 'mencion'
+    MENCION: 'mencion',
+    VENCIMIENTO: 'vencimiento'
 };
 
 async function notificarUsuarios({ idUsuarios, idTarea, tipo, contenido }) {
@@ -25,7 +26,7 @@ async function notificarUsuarios({ idUsuarios, idTarea, tipo, contenido }) {
 }
 
 function contenidoAsignacion(titulo) {
-    return `Te asignaron la tarea "${titulo}".`;
+    return `Tienes una tarea asignada: "${titulo}".`;
 }
 
 function contenidoCambioEstado(titulo, estadoAnterior, estadoNuevo) {
@@ -36,10 +37,24 @@ function contenidoMencion(titulo, comentario) {
     return `Te mencionaron en un comentario de la tarea "${titulo}": ${comentario}`;
 }
 
+function contenidoVencimiento(titulo, fechaVencimiento, diasParaVencer) {
+    let avisoFecha;
+    if (diasParaVencer > 0) {
+        avisoFecha = `vence mañana (${fechaVencimiento})`;
+    } else if (diasParaVencer === 0) {
+        avisoFecha = `vence hoy (${fechaVencimiento})`;
+    } else {
+        avisoFecha = `venció el ${fechaVencimiento}`;
+    }
+
+    return `La tarea "${titulo}" ${avisoFecha} y aún no está completada.`;
+}
+
 module.exports = {
     TIPOS_NOTIFICACION,
     notificarUsuarios,
     contenidoAsignacion,
     contenidoCambioEstado,
-    contenidoMencion
+    contenidoMencion,
+    contenidoVencimiento
 };

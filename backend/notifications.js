@@ -1,5 +1,10 @@
 const express = require('express');
 const pool = require('../database/connection');
+const {
+    TIPOS_NOTIFICACION,
+    notificarUsuarios,
+    contenidoVencimiento
+} = require('./notificationService');
 
 const router = express.Router();
 
@@ -13,6 +18,42 @@ router.use((req, res, next) => {
 router.get('/', async (req, res) => {
     try {
         const idUsuario = req.session.usuario.id_usuario;
+        const [tareasPorVencer] = await pool.execute(
+            `SELECT
+                t.id_tarea,
+                t.titulo,
+                DATE_FORMAT(t.fecha_vencimiento, '%Y-%m-%d') AS fecha_vencimiento,
+                DATEDIFF(t.fecha_vencimiento, CURDATE()) AS dias_para_vencer
+             FROM responsables r
+             INNER JOIN tareas t ON t.id_tarea = r.id_tarea
+             WHERE r.id_usuario = ?
+               AND t.estado <> 'completada'
+               AND t.fecha_vencimiento <= DATE_ADD(CURDATE(), INTERVAL 1 DAY)
+               AND NOT EXISTS (
+                   SELECT 1
+                   FROM notificaciones n
+                   WHERE n.id_usuario = r.id_usuario
+                     AND n.id_tarea = t.id_tarea
+                     AND n.tipo = ?
+                     AND n.fecha_creacion >= CURDATE()
+                     AND n.fecha_creacion < DATE_ADD(CURDATE(), INTERVAL 1 DAY)
+               )`,
+            [idUsuario, TIPOS_NOTIFICACION.VENCIMIENTO]
+        );
+
+        for (const tarea of tareasPorVencer) {
+            await notificarUsuarios({
+                idUsuarios: [idUsuario],
+                idTarea: tarea.id_tarea,
+                tipo: TIPOS_NOTIFICACION.VENCIMIENTO,
+                contenido: contenidoVencimiento(
+                    tarea.titulo,
+                    tarea.fecha_vencimiento,
+                    tarea.dias_para_vencer
+                )
+            });
+        }
+
         const [conteos] = await pool.execute(
             `SELECT COUNT(*) AS contador_no_leidas
              FROM notificaciones
