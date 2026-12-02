@@ -1,6 +1,11 @@
 const express = require('express');
 const pool = require('../database/connection');
 const { registrarActividad } = require('./audit');
+const {
+    TIPOS_NOTIFICACION,
+    notificarUsuarios,
+    contenidoCambioEstado
+} = require('./notificationService');
 
 const router = express.Router();
 
@@ -303,7 +308,7 @@ router.put('/:id', validarId, async (req, res) => {
 
         // Verificar que la tarea pertenezca a un proyecto del usuario
         const [existentes] = await pool.execute(
-            `SELECT t.id_tarea
+            `SELECT t.id_tarea, t.estado, t.titulo
              FROM tareas t
              INNER JOIN proyectos p
                 ON t.id_proyecto = p.id_proyecto
@@ -354,6 +359,26 @@ router.put('/:id', validarId, async (req, res) => {
             ]
         );
 
+        const tareaExistente = existentes[0];
+        if (tareaExistente.estado !== t.estado) {
+            const [responsables] = await pool.execute(
+                `SELECT id_usuario
+                 FROM responsables
+                 WHERE id_tarea = ? AND id_usuario <> ?`,
+                [req.taskId, idUsuario]
+            );
+            await notificarUsuarios({
+                idUsuarios: responsables.map(responsable => responsable.id_usuario),
+                idTarea: req.taskId,
+                tipo: TIPOS_NOTIFICACION.CAMBIO_ESTADO,
+                contenido: contenidoCambioEstado(
+                    tareaExistente.titulo,
+                    tareaExistente.estado,
+                    t.estado
+                )
+            });
+        }
+
         res.json({
             mensaje: 'Tarea actualizada correctamente.'
         });
@@ -400,6 +425,19 @@ router.patch('/:id/estado', validarId, async (req, res) => {
                  WHERE t.id_tarea = ? AND p.id_usuario = ?`,
                 [estado, req.taskId, idUsuario]
             );
+
+            const [responsables] = await pool.execute(
+                `SELECT id_usuario
+                 FROM responsables
+                 WHERE id_tarea = ? AND id_usuario <> ?`,
+                [req.taskId, idUsuario]
+            );
+            await notificarUsuarios({
+                idUsuarios: responsables.map(responsable => responsable.id_usuario),
+                idTarea: req.taskId,
+                tipo: TIPOS_NOTIFICACION.CAMBIO_ESTADO,
+                contenido: contenidoCambioEstado(tituloTarea, estadoAnterior, estado)
+            });
 
             await registrarActividad({
                 idUsuario,

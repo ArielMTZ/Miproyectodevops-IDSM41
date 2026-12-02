@@ -61,9 +61,22 @@ El archivo SQL contiene la estructura de las siguientes tablas:
 | proyectos | Guarda los proyectos registrados. |
 | tareas | Contiene las tareas de cada proyecto. |
 | responsables | Relaciona usuarios con tareas asignadas. |
+| comentarios | Guarda comentarios de tareas. |
+| notificaciones | Guarda notificaciones por usuario y su estado de lectura. |
 | actividades | Registra las actividades realizadas. |
 
 Las tablas utilizan claves primarias y foráneas para establecer relaciones y mantener la integridad de la información.
+
+Si la base de datos ya existía antes de agregar comentarios y notificaciones, ejecutar también `database/migration_notificaciones.sql` en MySQL Workbench.
+
+## Comentarios y notificaciones
+
+Las menciones se escriben usando el correo registrado del usuario, por ejemplo `@ana@ejemplo.com`.
+
+- `GET /api/notificaciones` devuelve las últimas notificaciones del usuario autenticado y `contador_no_leidas`.
+- `PATCH /api/notificaciones/:id/leida` marca como leída una notificación propia y devuelve el contador actualizado.
+- `GET /api/tareas/:id/comentarios` consulta comentarios de una tarea propia o asignada.
+- `POST /api/tareas/:id/comentarios` crea un comentario y notifica a los usuarios mencionados.
 
 ## 6. Configurar las variables de entorno
 

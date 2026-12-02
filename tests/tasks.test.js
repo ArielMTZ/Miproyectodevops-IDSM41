@@ -81,6 +81,8 @@ describe('CRUD de tareas', () => {
         pool.execute
             .mockResolvedValueOnce([[{ estado: 'pendiente', titulo: 'Tarea de prueba' }]])
             .mockResolvedValueOnce([{ affectedRows: 1 }])
+            .mockResolvedValueOnce([[{ id_usuario: 8 }]])
+            .mockResolvedValueOnce([{ affectedRows: 1 }])
             .mockResolvedValueOnce([{ insertId: 90 }]);
 
         const respuesta = await agent
@@ -97,6 +99,13 @@ describe('CRUD de tareas', () => {
                 expect.any(String), 'pendiente', 'en_proceso'
             ])
         );
+        expect(pool.execute).toHaveBeenCalledWith(
+            expect.stringContaining('INSERT INTO notificaciones'),
+            [
+                8, 25, 'cambio_estado',
+                'La tarea "Tarea de prueba" cambió de estado de pendiente a en_proceso.'
+            ]
+        );
     });
 
     test('Cambiar descripción de una tarea', async () => {
@@ -104,7 +113,7 @@ describe('CRUD de tareas', () => {
 
         pool.execute
             .mockResolvedValueOnce([
-                [{ id_tarea: 25 }]
+                [{ id_tarea: 25, estado: 'pendiente', titulo: 'Tarea de prueba' }]
             ])
             .mockResolvedValueOnce([
                 [{ id_proyecto: 15 }]
@@ -123,6 +132,30 @@ describe('CRUD de tareas', () => {
 
         expect(respuesta.body.mensaje)
             .toBe('Tarea actualizada correctamente.');
+    });
+
+    test('Notificar responsables cuando se cambia el estado al editar la tarea', async () => {
+        const agent = await iniciarSesion();
+        pool.execute
+            .mockResolvedValueOnce([[
+                { id_tarea: 25, estado: 'pendiente', titulo: 'Tarea de prueba' }
+            ]])
+            .mockResolvedValueOnce([[{ id_proyecto: 15 }]])
+            .mockResolvedValueOnce([{ affectedRows: 1 }])
+            .mockResolvedValueOnce([[{ id_usuario: 8 }]])
+            .mockResolvedValueOnce([{ affectedRows: 1 }]);
+
+        await agent.put('/api/tareas/25')
+            .send({ ...datosTarea, estado: 'en_proceso' })
+            .expect(200);
+
+        expect(pool.execute).toHaveBeenCalledWith(
+            expect.stringContaining('INSERT INTO notificaciones'),
+            [
+                8, 25, 'cambio_estado',
+                'La tarea "Tarea de prueba" cambió de estado de pendiente a en_proceso.'
+            ]
+        );
     });
 
     test('Eliminar tarea', async () => {
