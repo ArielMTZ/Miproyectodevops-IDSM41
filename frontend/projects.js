@@ -307,12 +307,8 @@ table.addEventListener('click', async event => {
                 `Editando proyecto: ${proyecto.nombre}`
             );
 
-            window.scrollTo({
-                top: 0,
-                behavior: 'smooth'
-            });
-
-            document.getElementById('nombre').focus();
+            document.querySelector('.page-shortcuts [aria-controls="create-project"]').click();
+            document.getElementById('nombre').focus({ preventScroll: true });
         }
 
         // ELIMINAR PROYECTO

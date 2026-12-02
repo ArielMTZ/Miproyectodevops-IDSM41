@@ -7,6 +7,7 @@
     <title>Gestión de proyectos | MyProyectoDevOps</title>
     <link rel="stylesheet" href="/assets/projects.css">
     <script src="/assets/projects.js" defer></script>
+    <script src="/assets/sections.js" defer></script>
     <script src="/assets/header.js" defer></script>
 </head>
 <body>
@@ -49,10 +50,17 @@
             <h2>Proyectos</h2>
             <p>Crea y administra los proyectos de tu equipo.</p>
         </div>
-        <a class="primary-link" href="#create-project">+ Crear proyecto</a>
+        <button type="button" class="primary-link" data-show-section="create-project">+ Crear proyecto</button>
     </section>
 
-    <section class="panel" id="create-project">
+    <nav class="page-shortcuts" aria-label="Secciones">
+        <button type="button" aria-controls="projects-panel" aria-pressed="true">Mis proyectos</button>
+        <button type="button" aria-controls="create-project" aria-pressed="false">Crear proyecto</button>
+    </nav>
+
+    <p id="mensaje" role="status"></p>
+
+    <section class="panel" id="create-project" hidden>
         <div class="panel-heading">
             <div>
                 <h2 id="form-title">Crear proyecto</h2>
@@ -102,7 +110,6 @@
             </div>
         </form>
 
-        <p id="mensaje" role="status"></p>
     </section>
 
     <section class="panel" id="projects-panel">

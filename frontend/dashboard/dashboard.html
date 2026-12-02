@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="/assets/projects.css">
     <link rel="stylesheet" href="/assets/dashboard/dashboard.css">
     <script src="/assets/dashboard/dashboard.js" defer></script>
+    <script src="/assets/sections.js" defer></script>
     <script src="/assets/header.js" defer></script>
 </head>
 <body>
@@ -42,8 +43,10 @@
         </div>
     </header>
 
-    <main class="dashboard">
-        <h2 class="dashboard-titulo">Dashboard de seguimiento</h2>
+    <main class="container workspace dashboard">
+        <section class="page-intro">
+            <h2>Dashboard de seguimiento</h2>
+        </section>
 
         <p id="mensaje" role="status">Cargando proyectos y tareas…</p>
 
@@ -67,7 +70,12 @@
                 </div>
             </dl>
 
-            <div class="resumen-proyectos">
+            <nav class="page-shortcuts" aria-label="Secciones">
+                <button type="button" aria-controls="dashboard-projects" aria-pressed="true">Proyectos</button>
+                <button type="button" aria-controls="dashboard-tasks" aria-pressed="false">Tareas por estado</button>
+            </nav>
+
+            <div class="resumen-proyectos" id="dashboard-projects">
                 <section class="panel-dashboard panel-grafica">
                     <h3>Tareas por proyecto</h3>
                     <ul id="grafica-proyectos" class="grafica"></ul>
@@ -85,7 +93,7 @@
                 </section>
             </div>
 
-            <div class="tablero" aria-label="Tareas agrupadas por estado">
+            <div class="tablero" id="dashboard-tasks" hidden aria-label="Tareas agrupadas por estado">
                 <section class="columna">
                     <h3 class="cabecera-pendiente">Pendientes</h3>
                     <ul id="tareas-pendientes" class="lista-tareas"></ul>

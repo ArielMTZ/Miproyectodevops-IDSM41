@@ -166,6 +166,7 @@ async function cargarProyectos() {
         const proyectoInicial = new URLSearchParams(window.location.search).get('proyecto');
         if (proyectos.some(item => String(item.id_proyecto) === proyectoInicial)) {
             projectSelect.value = proyectoInicial;
+            document.querySelector('.page-shortcuts [aria-controls="task-editor-panel"]').click();
         }
 
         projectSelect.disabled = proyectos.length === 0;

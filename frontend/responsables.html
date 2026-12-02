@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="/assets/projects.css">
     <link rel="stylesheet" href="/assets/responsables.css">
     <script src="/assets/responsables.js" defer></script>
+    <script src="/assets/sections.js" defer></script>
     <script src="/assets/header.js" defer></script>
 </head>
 <body>
@@ -37,13 +38,21 @@
             </div>
         </div>
     </header>
-    <main class="container">
+    <main class="container workspace">
         <section class="panel">
             <h2>Responsables de tareas</h2>
             <p>Selecciona una tarea de tus proyectos para consultar y administrar sus responsables.</p>
+            <label for="tarea">Tarea</label>
+            <select id="tarea" disabled><option value="">Cargando tareas...</option></select>
+            <p id="mensaje" role="status" aria-live="polite"></p>
+        </section>
+        <nav class="page-shortcuts" aria-label="Secciones">
+            <button type="button" aria-controls="responsables-list" aria-pressed="true">Responsables asignados</button>
+            <button type="button" aria-controls="responsables-editor" aria-pressed="false">Asignar responsable</button>
+        </nav>
+        <section class="panel" id="responsables-editor" hidden>
+            <h2>Administrar responsable</h2>
             <form id="responsables-form">
-                <label for="tarea">Tarea</label>
-                <select id="tarea" required disabled><option value="">Cargando tareas...</option></select>
                 <label for="usuario">Usuario</label>
                 <select id="usuario" required disabled><option value="">Cargando usuarios...</option></select>
                 <div class="buttons">
@@ -51,9 +60,8 @@
                     <button id="cancelar" type="button" class="secondary" hidden>Cancelar cambio</button>
                 </div>
             </form>
-            <p id="mensaje" role="status" aria-live="polite"></p>
         </section>
-        <section class="panel">
+        <section class="panel" id="responsables-list">
             <h2>Responsables asignados</h2>
             <div class="table-container">
                 <table>

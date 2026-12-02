@@ -200,7 +200,8 @@ body {
     gap: 8px;
 }
 
-.page-shortcuts a {
+.page-shortcuts button {
+    margin: 0;
     padding: 8px 13px;
     border: 1px solid #dce5f1;
     border-radius: 999px;
@@ -211,8 +212,22 @@ body {
     text-decoration: none;
 }
 
-.page-shortcuts a:hover {
+.page-shortcuts button:hover {
     background: #eaf1ff;
+}
+
+.page-shortcuts button[aria-pressed="true"] {
+    background: #3159d9;
+    border-color: #3159d9;
+    color: white;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+#mensaje:empty {
+    display: none;
 }
 
 .panel {
@@ -524,7 +539,7 @@ dialog::backdrop {
         gap: 6px;
     }
 
-    .page-shortcuts a {
+    .page-shortcuts button {
         padding: 7px 10px;
         font-size: 0.8rem;
     }

@@ -6,6 +6,7 @@
     <title>Tareas | MyProyectoDevOps</title>
     <link rel="stylesheet" href="/assets/projects.css">
     <script src="/assets/tasks.js" defer></script>
+    <script src="/assets/sections.js" defer></script>
     <script src="/assets/header.js" defer></script>
 </head>
 <body>
@@ -47,12 +48,12 @@
                 <h2>Tareas</h2>
                 <p>Consulta tus asignaciones y administra las tareas de tus proyectos.</p>
             </div>
-            <a class="primary-link" href="#task-editor-panel">+ Nueva tarea</a>
+            <button type="button" class="primary-link" data-show-section="task-editor-panel">+ Nueva tarea</button>
         </section>
 
-        <nav class="page-shortcuts" aria-label="Secciones de esta página">
-            <a href="#assigned-tasks-panel">Mis tareas asignadas</a>
-            <a href="#task-editor-panel">Administrar tareas</a>
+        <nav class="page-shortcuts" aria-label="Secciones">
+            <button type="button" aria-controls="assigned-tasks-panel" aria-pressed="true">Mis tareas asignadas</button>
+            <button type="button" aria-controls="task-editor-panel" aria-pressed="false">Administrar tareas</button>
         </nav>
 
         <section class="panel" id="assigned-tasks-panel">
@@ -84,7 +85,7 @@
             </div>
         </section>
 
-        <section class="panel" id="task-editor-panel">
+        <section class="panel" id="task-editor-panel" hidden>
             <div class="section-heading">
                 <div>
                     <h2>Administrar tareas</h2>
